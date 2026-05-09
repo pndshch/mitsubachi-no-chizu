@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1a0a">
+<title>みつばち の ちず / Bee Dance Map — Pinda Lab</title>
+<meta name="description" content="ミツバチの 8の字ダンス を よんで、 はなばたけ を みつけよう。 1944年 カール・フォン・フリッシュ の 発見 (1973年 ノーベル賞) を 5〜9さい むけに。">
+<style>
+:root{
+  --hive-1:#2a1808; --hive-2:#3d220e; --hive-3:#5a3416; --hive-4:#8a5a26;
+  --honey:#e8a838; --honey-bright:#ffce5a; --honey-dark:#a06820;
+  --sky:#bfe4f5; --meadow-1:#9bd060; --meadow-2:#7ab048; --meadow-3:#558828;
+  --sun:#ffd84d; --sun-glow:#fff0a8;
+  --bee-y:#ffc830; --bee-d:#262018;
+  --ink:#1a1208; --paper:#fff8e6;
+  --good:#5cb84a; --bad:#e06464;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a0f06;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic','Helvetica Neue',sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+
+.hud{
+  position:absolute;left:0;right:0;top:0;
+  padding:max(8px,env(safe-area-inset-top)) 12px 8px;
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,rgba(20,10,4,.7) 0%,rgba(20,10,4,0) 100%);
+  pointer-events:none;z-index:10;color:#fff8e6;
+}
+.hud > *{pointer-events:auto}
+.title{
+  font-size:14px;font-weight:700;letter-spacing:.02em;
+  text-shadow:0 1px 2px rgba(0,0,0,.6);
+  flex:1;line-height:1.15;
+}
+.title small{display:block;font-size:10px;opacity:.7;font-weight:500;margin-top:1px}
+.btn-icon{
+  width:36px;height:36px;border-radius:50%;border:none;
+  background:rgba(255,255,255,.14);color:#fff8e6;font-size:14px;
+  display:grid;place-items:center;cursor:pointer;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:transform .15s,background .15s;
+}
+.btn-icon:active{transform:scale(.9);background:rgba(255,255,255,.25)}
+.score-pill{
+  background:rgba(255,200,80,.22);
+  color:#fff8e6;border:1px solid rgba(255,200,80,.4);
+  border-radius:14px;padding:5px 11px;font-size:12px;font-weight:700;
+  display:flex;align-items:center;gap:5px;
+}
+
+.bottom{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:8px 12px max(10px,env(safe-area-inset-bottom));
+  display:flex;gap:8px;justify-content:center;
+  z-index:10;pointer-events:none;
+}
+.bottom > *{pointer-events:auto}
+.btn-action{
+  border:none;border-radius:24px;
+  padding:10px 18px;font-size:13px;font-weight:700;
+  background:rgba(255,248,230,.92);color:var(--ink);
+  box-shadow:0 4px 14px rgba(0,0,0,.4);
+  cursor:pointer;transition:transform .15s;
+  display:flex;align-items:center;gap:6px;
+}
+.btn-action:active{transform:scale(.95)}
+.btn-action.ghost{background:rgba(255,248,230,.18);color:#fff8e6;backdrop-filter:blur(6px)}
+
+.banner{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.5);
+  background:rgba(255,248,230,.96);color:var(--ink);
+  border-radius:18px;padding:14px 22px;font-weight:700;font-size:18px;
+  box-shadow:0 6px 20px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s;
+  z-index:20;text-align:center;line-height:1.4;
+}
+.banner.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.banner.bad{background:#fde2dc;color:#a83a2a}
+.banner.good{background:#dff5d6;color:#2d6e25}
+
+.modal{
+  position:absolute;inset:0;background:rgba(15,8,3,.78);
+  display:none;align-items:center;justify-content:center;z-index:50;
+  padding:20px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.modal.show{display:flex}
+.modal-card{
+  background:var(--paper);border-radius:20px;
+  max-width:440px;width:100%;max-height:90vh;overflow-y:auto;
+  padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+}
+.modal-card h2{font-size:18px;margin-bottom:10px;color:#3a2410}
+.modal-card p{font-size:14px;line-height:1.7;color:#3a2a18;margin-bottom:10px}
+.modal-card p .em{color:#7a4a18;font-weight:700}
+.modal-card .img-hero{
+  width:100%;height:130px;border-radius:14px;
+  background:radial-gradient(ellipse at 50% 35%, #ffd84d 0%, #f9a23a 35%, #6a3a14 100%);
+  display:grid;place-items:center;margin-bottom:14px;font-size:54px;
+}
+.modal-card .btn-action{margin-top:14px;width:100%;justify-content:center;background:var(--honey);color:#3a2410}
+.modal-card .btn-action.ghost{background:transparent;color:#7a4a18;text-decoration:underline;box-shadow:none}
+
+.help-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+.help-list li{display:flex;gap:10px;font-size:13px;line-height:1.5;color:#3a2a18}
+.help-list li .num{
+  width:22px;height:22px;border-radius:50%;background:var(--honey);color:#fff;
+  display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;
+}
+
+@media (min-width:560px){
+  .title{font-size:16px}
+  .title small{font-size:11px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <button class="btn-icon" id="helpBtn" aria-label="help">?</button>
+  <div class="title">
+    <span data-i18n="title">みつばち の ちず</span>
+    <small data-i18n="sub">ハチのダンスを よんで はな を みつけよう</small>
+  </div>
+  <div class="score-pill"><span>🍯</span><span id="score">0</span><span>/8</span></div>
+  <button class="btn-icon" id="langBtn">EN</button>
+</div>
+
+<div class="bottom">
+  <button class="btn-action ghost" id="replayBtn"><span>↻</span><span data-i18n="replay">もういちど みる</span></button>
+  <button class="btn-action ghost" id="hintBtn"><span>💡</span><span data-i18n="hint">ヒント</span></button>
+</div>
+
+<div class="banner" id="banner"></div>
+
+<div class="modal" id="introModal">
+  <div class="modal-card">
+    <div class="img-hero">🐝🌻</div>
+    <h2 data-i18n="introTitle">みつばち の ちず へ ようこそ</h2>
+    <p data-i18n="introP1">ほんとうの ミツバチ は <span class="em">ことば は しゃべらない</span>。 でも、 すごい ほうほう で <span class="em">「どこに はな が ある か」</span> を なかま に つたえる。</p>
+    <p data-i18n="introP2">それは <span class="em">「8の字ダンス」</span>。 まんなか の <span class="em">まっすぐ の ぶぶん が むく ほうこう</span>が、 たいよう から みた はな の ほうこう。</p>
+    <ul class="help-list">
+      <li><span class="num">1</span><span data-i18n="step1">くらい すばこ で ハチ が おどる の を みる</span></li>
+      <li><span class="num">2</span><span data-i18n="step2">まんなかの「まっすぐ」が どっち を むいてる？</span></li>
+      <li><span class="num">3</span><span data-i18n="step3">そとの ちず で、 たいよう から おなじ ほうこう の はな を タップ</span></li>
+    </ul>
+    <button class="btn-action" id="startBtn"><span>▶</span><span data-i18n="start">はじめる</span></button>
+  </div>
+</div>
+
+<div class="modal" id="winModal">
+  <div class="modal-card">
+    <div class="img-hero">🏆🐝</div>
+    <h2 data-i18n="winTitle">ハチの ことば が よめた！</h2>
+    <p data-i18n="winP1">ぜんぶ せいかい！ あなた は <span class="em">ミツバチの ダンス が よめる</span> ようになった。</p>
+    <p data-i18n="winP2">これは ほんとうの 科学。 <span class="em">カール・フォン・フリッシュ</span> という オーストリアの がくしゃ が <span class="em">1944年</span> に みつけた しくみ。 1973年 に <span class="em">ノーベルしょう</span> を もらった。</p>
+    <p data-i18n="winP3">ハチ は とおさ も つたえる ── ダンス の <span class="em">まっすぐ の じかん が ながい ほど、 はな は とおい</span>。 おどり の あいだ、 ほかの ハチ は あたま を ちかづけて、 <span class="em">ふるえ と におい を かんじとる</span>。</p>
+    <button class="btn-action" id="restartBtn"><span>↻</span><span data-i18n="again">もう いちど あそぶ</span></button>
+    <button class="btn-action ghost" onclick="window.location.href='https://pndshch.github.io/'"><span data-i18n="hubLink">ほかの あそび</span></button>
+  </div>
+</div>
+
+<div class="modal" id="helpModal">
+  <div class="modal-card">
+    <h2 data-i18n="helpTitle">あそびかた</h2>
+    <ul class="help-list">
+      <li><span class="num">1</span><span data-i18n="step1">くらい すばこ で ハチ が おどる の を みる</span></li>
+      <li><span class="num">2</span><span data-i18n="step2">まんなかの「まっすぐ」が どっち を むいてる？</span></li>
+      <li><span class="num">3</span><span data-i18n="step3">そとの ちず で、 たいよう から おなじ ほうこう の はな を タップ</span></li>
+    </ul>
+    <p data-i18n="helpRule"><span class="em">きまり</span>： ダンス の まっすぐ が <span class="em">うえ</span> なら、 たいよう の ほうこう に はな が ある。 まっすぐ が みぎ に かたむいたら、 たいよう から みて みぎ に はな が ある。</p>
+    <p data-i18n="helpAge">5〜9さい むけ。 まちがえても へいき、 なんども おどり を みなおせる よ。</p>
+    <button class="btn-action" id="closeHelpBtn" data-i18n="close">とじる</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ======== i18n ========
+const I18N = {
+  ja: {
+    title:"みつばち の ちず",
+    sub:"ハチのダンスを よんで はな を みつけよう",
+    replay:"もういちど みる",
+    hint:"ヒント",
+    introTitle:"みつばち の ちず へ ようこそ",
+    introP1:'ほんとうの ミツバチ は <span class="em">ことば は しゃべらない</span>。 でも、 すごい ほうほう で <span class="em">「どこに はな が ある か」</span> を なかま に つたえる。',
+    introP2:'それは <span class="em">「8の字ダンス」</span>。 まんなか の <span class="em">まっすぐ の ぶぶん が むく ほうこう</span>が、 たいよう から みた はな の ほうこう。',
+    step1:"くらい すばこ で ハチ が おどる の を みる",
+    step2:"まんなかの「まっすぐ」が どっち を むいてる？",
+    step3:"そとの ちず で、 たいよう から おなじ ほうこう の はな を タップ",
+    start:"はじめる",
+    winTitle:"ハチの ことば が よめた！",
+    winP1:'ぜんぶ せいかい！ あなた は <span class="em">ミツバチの ダンス が よめる</span> ようになった。',
+    winP2:'これは ほんとうの 科学。 <span class="em">カール・フォン・フリッシュ</span> という オーストリアの がくしゃ が <span class="em">1944年</span> に みつけた しくみ。 1973年 に <span class="em">ノーベルしょう</span> を もらった。',
+    winP3:'ハチ は とおさ も つたえる ── ダンス の <span class="em">まっすぐ の じかん が ながい ほど、 はな は とおい</span>。 おどり の あいだ、 ほかの ハチ は あたま を ちかづけて、 <span class="em">ふるえ と におい を かんじとる</span>。',
+    again:"もう いちど あそぶ",
+    hubLink:"ほかの あそび",
+    helpTitle:"あそびかた",
+    helpRule:'<span class="em">きまり</span>： ダンス の まっすぐ が <span class="em">うえ</span> なら、 たいよう の ほうこう に はな が ある。 まっすぐ が みぎ に かたむいたら、 たいよう から みて みぎ に はな が ある。',
+    helpAge:"5〜9さい むけ。 まちがえても へいき、 なんども おどり を みなおせる よ。",
+    close:"とじる",
+    correct:"せいかい！🍯",
+    wrong:"うーん… もういちど みて",
+    findIt:"はな を タップ してね",
+    sun:"たいよう",
+    hive:"すばこ",
+    you:"きみ",
+    round:"ラウンド"
+  },
+  en: {
+    title:"Bee Dance Map",
+    sub:"Read the bee's dance, find the flowers",
+    replay:"Watch again",
+    hint:"Hint",
+    introTitle:"Welcome to Bee Dance Map",
+    introP1:'Real honeybees <span class="em">don\'t speak words</span>. But they tell each other <span class="em">where the flowers are</span> in an amazing way.',
+    introP2:'It\'s the <span class="em">"figure-8 dance"</span>. The <span class="em">direction the straight middle part points</span> = the direction of the flowers, seen from the sun.',
+    step1:"Watch the bee dance in the dark hive",
+    step2:"Which way does the straight middle point?",
+    step3:"On the outside map, tap the flower at the same angle from the sun",
+    start:"Start",
+    winTitle:"You can read bee language!",
+    winP1:'All correct! You can now <span class="em">read the bees\' dance</span>.',
+    winP2:'This is real science. Austrian scientist <span class="em">Karl von Frisch</span> figured it out in <span class="em">1944</span>. He won the <span class="em">Nobel Prize</span> in 1973.',
+    winP3:'Bees also signal distance — <span class="em">the longer the straight waggle lasts, the farther the flowers</span>. While dancing, other bees press in close to feel the <span class="em">vibration and smell</span>.',
+    again:"Play again",
+    hubLink:"More games",
+    helpTitle:"How to play",
+    helpRule:'<span class="em">Rule</span>: if the straight waggle points <span class="em">up</span>, fly toward the sun. Tilted right? Flowers are right of the sun.',
+    helpAge:"For ages 5-9. Mistakes are fine — you can rewatch the dance any time.",
+    close:"Close",
+    correct:"Correct! 🍯",
+    wrong:"Hmm… watch again",
+    findIt:"Tap a flower",
+    sun:"Sun",
+    hive:"Hive",
+    you:"You",
+    round:"Round"
+  }
+};
+let LANG = (navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+function applyI18n(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if(I18N[LANG][k]) el.innerHTML = I18N[LANG][k];
+  });
+  document.getElementById('langBtn').textContent = LANG==='ja' ? 'EN' : 'JA';
+}
+
+// ======== canvas ========
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+let DPR = Math.min(window.devicePixelRatio||1, 2);
+let W=0, H=0;
+let hivePanel={x:0,y:0,w:0,h:0};
+let mapPanel ={x:0,y:0,w:0,h:0};
+let landscape=false;
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  landscape = W > H * 1.15;
+  if(landscape){
+    hivePanel = {x:0, y:0, w:W*0.42, h:H};
+    mapPanel  = {x:W*0.42, y:0, w:W*0.58, h:H};
+  } else {
+    hivePanel = {x:0, y:0, w:W, h:H*0.46};
+    mapPanel  = {x:0, y:H*0.46, w:W, h:H*0.54};
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ======== game state ========
+const TOTAL_ROUNDS = 8;
+let state = {
+  round: 0,           // 0-indexed
+  score: 0,
+  flowers: [],        // [{x,y,r,colorIdx,angle,dist}]
+  targetIdx: 0,
+  danceAngle: 0,      // radians, clockwise from up
+  danceDuration: 1.0, // multiplier on waggle length, controls "distance signal"
+  phase: 'intro',     // intro, watching, flying, between, win
+  flyT: 0,            // 0..1 fly progress
+  flyFrom: {x:0,y:0}, flyTo: {x:0,y:0},
+  hintT: 0,           // 0..1, hint glow countdown
+  audienceBees: [],
+  outsideBees: [],
+  pollen: [],
+  sparkles: [],
+  flowerWind: 0
+};
+
+const FLOWER_PALETTE = [
+  {name:'poppy',    petal:'#e8443a', center:'#3a1808', shape:'round', petals:5},
+  {name:'daisy',    petal:'#ffffff', center:'#ffc830', shape:'thin',  petals:11},
+  {name:'lavender', petal:'#9870d8', center:'#5a3aa0', shape:'cluster',petals:6},
+  {name:'daffodil', petal:'#ffd848', center:'#f88a20', shape:'round', petals:6},
+  {name:'corn',     petal:'#5a8ad8', center:'#1a3a78', shape:'jagged',petals:7},
+  {name:'marigold', petal:'#ff8a30', center:'#a85820', shape:'dense', petals:14}
+];
+
+function rng(seed){
+  let s = seed>>>0;
+  return ()=>{ s = (s*1664525+1013904223)>>>0; return s/4294967296; };
+}
+
+// audience bees in hive
+function initAudience(){
+  state.audienceBees = [];
+  const cx = hivePanel.x + hivePanel.w/2;
+  const cy = hivePanel.y + hivePanel.h*0.55;
+  for(let i=0;i<10;i++){
+    const a = (i/10)*Math.PI*2 + Math.random()*0.4;
+    const r = 90 + Math.random()*60;
+    state.audienceBees.push({
+      x: cx + Math.cos(a)*r, y: cy + Math.sin(a)*r*0.7,
+      vx: 0, vy: 0,
+      angle: Math.random()*Math.PI*2,
+      tilt: Math.random()*0.4-0.2,
+      sz: 0.55 + Math.random()*0.25,
+      bob: Math.random()*Math.PI*2
+    });
+  }
+}
+function initOutsideBees(){
+  state.outsideBees = [];
+  for(let i=0;i<6;i++){
+    state.outsideBees.push({
+      x: mapPanel.x + Math.random()*mapPanel.w,
+      y: mapPanel.y + Math.random()*mapPanel.h,
+      tx: 0, ty: 0,
+      sz: 0.5 + Math.random()*0.3,
+      t: Math.random()*1000
+    });
+  }
+}
+function initPollen(){
+  state.pollen = [];
+  for(let i=0;i<22;i++){
+    state.pollen.push({
+      x: hivePanel.x + Math.random()*hivePanel.w,
+      y: hivePanel.y + Math.random()*hivePanel.h,
+      vy: -8 - Math.random()*16,
+      vx: (Math.random()-0.5)*4,
+      r: 1.4+Math.random()*1.4,
+      a: 0.18+Math.random()*0.4
+    });
+  }
+}
+
+function buildRound(roundIdx){
+  // generate flowers around hive entrance (bottom-center of map panel)
+  const cx = mapPanel.x + mapPanel.w/2;
+  const cy = mapPanel.y + mapPanel.h - Math.min(mapPanel.h*0.16, 70);
+  const reach = Math.min(mapPanel.w*0.42, mapPanel.h*0.7);
+
+  // number of flowers grows with round
+  const counts = [3,4,4,5,5,6,6,6];
+  const N = counts[Math.min(roundIdx, counts.length-1)];
+
+  // pick N angles (radians, clockwise from "up" direction in map)
+  // up direction in map = "toward sun" = direction (0, -1) in canvas
+  const angles = [];
+  // anchor angles ~evenly spaced but jittered
+  // use angles in a fan from -100° to +100° (to keep flowers above hive on map)
+  const fanMin = -100*Math.PI/180, fanMax = 100*Math.PI/180;
+  const seed = 1234 + roundIdx*97 + Math.floor(Math.random()*1000);
+  const rand = rng(seed);
+  for(let i=0;i<N;i++){
+    const slot = (i + 0.15 + rand()*0.7)/N;
+    let a = fanMin + slot*(fanMax-fanMin);
+    angles.push(a);
+  }
+  // shuffle slightly
+  angles.sort(()=>rand()-0.5);
+
+  state.flowers = [];
+  const usedColors = new Set();
+  for(let i=0;i<N;i++){
+    let cidx;
+    do { cidx = Math.floor(rand()*FLOWER_PALETTE.length); } while(usedColors.has(cidx) && usedColors.size < FLOWER_PALETTE.length);
+    usedColors.add(cidx);
+    // distance: vary slightly per flower (visual variety only)
+    const distMul = 0.78 + rand()*0.22;
+    const a = angles[i];
+    const fx = cx + Math.sin(a) * reach * distMul;
+    const fy = cy - Math.cos(a) * reach * distMul;
+    state.flowers.push({
+      x: fx, y: fy,
+      r: Math.min(36, mapPanel.w*0.06+10),
+      colorIdx: cidx,
+      angle: a,
+      dist: distMul,
+      glow: 0
+    });
+  }
+  // pick target
+  state.targetIdx = Math.floor(rand()*N);
+  state.danceAngle = state.flowers[state.targetIdx].angle;
+  state.danceDuration = 0.8 + state.flowers[state.targetIdx].dist*0.4;
+  state.phase = 'watching';
+  state.hintT = 0;
+  state.flowerWind = 0;
+}
+
+// ======== drawing helpers ========
+
+function drawHexComb(p){
+  const rad = 18;
+  const wHex = rad*Math.sqrt(3);
+  const hHex = rad*1.5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(p.x, p.y, p.w, p.h);
+  ctx.clip();
+  // base background
+  const g = ctx.createRadialGradient(
+    p.x+p.w*0.5, p.y+p.h*0.55, 0,
+    p.x+p.w*0.5, p.y+p.h*0.55, Math.max(p.w,p.h)*0.7
+  );
+  g.addColorStop(0, '#5a3416');
+  g.addColorStop(0.6, '#3a210e');
+  g.addColorStop(1, '#1a0e04');
+  ctx.fillStyle = g;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+
+  // hexagons
+  ctx.strokeStyle = 'rgba(255,170,60,0.18)';
+  ctx.lineWidth = 1.2;
+  for(let row=-1; row*hHex < p.h+rad*2; row++){
+    for(let col=-1; col*wHex < p.w+wHex; col++){
+      const offsetX = (row%2===0)? 0 : wHex/2;
+      const cx = p.x + col*wHex + offsetX;
+      const cy = p.y + row*hHex;
+      drawHex(cx, cy, rad);
+      ctx.stroke();
+    }
+  }
+  // some filled cells (honey)
+  ctx.fillStyle = 'rgba(255,180,60,0.12)';
+  for(let row=-1; row*hHex < p.h+rad*2; row++){
+    for(let col=-1; col*wHex < p.w+wHex; col++){
+      const offsetX = (row%2===0)? 0 : wHex/2;
+      const cx = p.x + col*wHex + offsetX;
+      const cy = p.y + row*hHex;
+      // pseudorandom fill
+      const k = (row*7+col*13)|0;
+      if((k%6)===0){
+        drawHex(cx, cy, rad);
+        ctx.fill();
+      }
+    }
+  }
+
+  // vignette
+  const vg = ctx.createRadialGradient(
+    p.x+p.w*0.5, p.y+p.h*0.5, p.w*0.25,
+    p.x+p.w*0.5, p.y+p.h*0.5, Math.max(p.w,p.h)*0.7
+  );
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+
+  ctx.restore();
+}
+function drawHex(cx, cy, r){
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+    const a = Math.PI/2 + i*Math.PI/3;
+    const x = cx + Math.cos(a)*r;
+    const y = cy + Math.sin(a)*r;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+}
+
+function drawMapBackground(p){
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(p.x, p.y, p.w, p.h);
+  ctx.clip();
+  // sky gradient at top, meadow below
+  const skyHeight = p.h*0.18;
+  const skyG = ctx.createLinearGradient(p.x, p.y, p.x, p.y+skyHeight*1.4);
+  skyG.addColorStop(0, '#bfe4f5');
+  skyG.addColorStop(0.6, '#dff0e0');
+  skyG.addColorStop(1, '#9bd060');
+  ctx.fillStyle = skyG;
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+
+  // meadow texture
+  const meadG = ctx.createLinearGradient(p.x, p.y+skyHeight, p.x, p.y+p.h);
+  meadG.addColorStop(0, '#a3d56b');
+  meadG.addColorStop(0.4, '#7eb84a');
+  meadG.addColorStop(1, '#4d7e2a');
+  ctx.fillStyle = meadG;
+  ctx.fillRect(p.x, p.y+skyHeight*0.7, p.w, p.h-skyHeight*0.7);
+
+  // grass tufts
+  ctx.fillStyle = 'rgba(100,160,60,0.45)';
+  for(let i=0;i<60;i++){
+    const x = p.x + (Math.sin(i*113.7)*0.5+0.5)*p.w;
+    const y = p.y + skyHeight + (Math.sin(i*47.2)*0.5+0.5)*(p.h-skyHeight);
+    ctx.fillRect(x, y, 1.4, 4 + (i%4));
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  for(let i=0;i<25;i++){
+    const x = p.x + (Math.sin(i*51.3)*0.5+0.5)*p.w;
+    const y = p.y + skyHeight + (Math.sin(i*89.1)*0.5+0.5)*(p.h-skyHeight);
+    ctx.beginPath(); ctx.arc(x,y,0.8,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSun(p, time){
+  const cx = p.x + p.w*0.5;
+  const cy = p.y + Math.min(p.h*0.13, 56);
+  const R = Math.min(p.w*0.07, 30);
+  // glow
+  const glow = ctx.createRadialGradient(cx,cy,0, cx,cy,R*4);
+  glow.addColorStop(0, 'rgba(255,220,90,0.65)');
+  glow.addColorStop(0.4, 'rgba(255,220,90,0.18)');
+  glow.addColorStop(1, 'rgba(255,220,90,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(p.x, p.y, p.w, p.h*0.5);
+  // rays
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(time*0.06);
+  ctx.strokeStyle = 'rgba(255,200,60,0.55)';
+  ctx.lineWidth = 2;
+  for(let i=0;i<12;i++){
+    const a = i*Math.PI/6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*R*1.2, Math.sin(a)*R*1.2);
+    ctx.lineTo(Math.cos(a)*R*1.9, Math.sin(a)*R*1.9);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // sun disc
+  ctx.fillStyle = '#ffd84d';
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff0a8';
+  ctx.beginPath(); ctx.arc(cx-R*0.25,cy-R*0.25,R*0.45,0,Math.PI*2); ctx.fill();
+  // smile (cute)
+  ctx.strokeStyle = '#a06820';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(cx, cy+R*0.05, R*0.45, Math.PI*0.18, Math.PI-0.18); ctx.stroke();
+  ctx.fillStyle = '#a06820';
+  ctx.beginPath(); ctx.arc(cx-R*0.32, cy-R*0.1, R*0.09, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx+R*0.32, cy-R*0.1, R*0.09, 0, Math.PI*2); ctx.fill();
+
+  // arrow showing "this is up = sun direction"
+  ctx.save();
+  ctx.font = `${Math.max(10, Math.min(p.w*0.028, 13))}px -apple-system, sans-serif`;
+  ctx.fillStyle = 'rgba(60,40,10,0.7)';
+  ctx.textAlign='center';
+  ctx.fillText(I18N[LANG].sun, cx, cy + R + 14);
+  ctx.restore();
+}
+
+function drawHive(p, time){
+  drawHexComb(p);
+
+  // pollen drifting
+  for(const m of state.pollen){
+    m.y += m.vy*0.016;
+    m.x += m.vx*0.016 + Math.sin(time*0.6+m.r)*0.2;
+    if(m.y < p.y-4){
+      m.y = p.y + p.h + 4;
+      m.x = p.x + Math.random()*p.w;
+    }
+    ctx.fillStyle = `rgba(255,210,100,${m.a})`;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI*2); ctx.fill();
+  }
+
+  // dance origin
+  const cx = p.x + p.w/2;
+  const cy = p.y + p.h*0.55;
+  const dimMin = Math.min(p.w, p.h);
+  const L = dimMin * 0.18 * state.danceDuration;
+  const R = dimMin * 0.13;
+
+  // audience
+  for(const a of state.audienceBees){
+    a.bob += 0.08;
+    const off = Math.sin(a.bob)*1.5;
+    drawBee(a.x, a.y + off, a.angle, a.sz, time*8 + a.bob*3);
+  }
+
+  // hint angle line (faint)
+  if(state.hintT > 0){
+    const ang = state.danceAngle;
+    const ax = Math.sin(ang), ay = -Math.cos(ang);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,220,120,${0.45*state.hintT})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6,8]);
+    ctx.beginPath();
+    ctx.moveTo(cx - ax*L*1.6, cy - ay*L*1.6);
+    ctx.lineTo(cx + ax*L*1.6, cy + ay*L*1.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // dance trail (fade behind dancer)
+  // we will compute and draw the dance bee separately
+
+  // dance bee
+  if(state.phase === 'watching' || state.phase === 'between' || state.phase === 'win'){
+    drawDancingBee(cx, cy, L, R, time);
+  }
+
+  // boundary line for visual clarity
+  if(landscape){
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x+p.w, p.y);
+    ctx.lineTo(p.x+p.w, p.y+p.h);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y+p.h);
+    ctx.lineTo(p.x+p.w, p.y+p.h);
+    ctx.stroke();
+  }
+
+  // gravity arrow (down) hint near edge of hive panel
+  ctx.save();
+  ctx.font = '10px -apple-system, sans-serif';
+  ctx.fillStyle = 'rgba(255,220,140,0.5)';
+  ctx.textAlign='left';
+  const upx = p.x + 12;
+  const upy0 = p.y + 14;
+  ctx.beginPath();
+  ctx.moveTo(upx, upy0+12);
+  ctx.lineTo(upx, upy0);
+  ctx.moveTo(upx-3, upy0+3);
+  ctx.lineTo(upx, upy0);
+  ctx.lineTo(upx+3, upy0+3);
+  ctx.strokeStyle = 'rgba(255,220,140,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillText('↑', upx-3, upy0+24);
+  ctx.restore();
+}
+
+function drawDancingBee(cx, cy, L, R, time){
+  // Path:
+  //  Phase A [0,0.30]: waggle from -axis*L to +axis*L (with shake)
+  //  Phase B [0.30,0.50]: right semicircle E->S (radius L)
+  //  Phase C [0.50,0.80]: waggle again
+  //  Phase D [0.80,1.00]: left semicircle E->S
+  // Cycle period: 2.6s
+  const cycleT = 2.6;
+  const phase = ((time % cycleT) / cycleT);
+  const ang = state.danceAngle;
+  const ax = Math.sin(ang),  ay = -Math.cos(ang);
+  const px = Math.cos(ang),  py = Math.sin(ang);
+
+  let bx, by, heading, isWaggle=false;
+  if(phase < 0.30){
+    const t = phase / 0.30; // 0..1
+    const along = (t*2 - 1)*L; // -L to +L
+    // shake
+    const shake = Math.sin(time*36) * Math.min(8, L*0.16);
+    bx = cx + ax*along + px*shake;
+    by = cy + ay*along + py*shake;
+    heading = Math.atan2(ay, ax);
+    isWaggle = true;
+  } else if(phase < 0.50){
+    const t = (phase-0.30)/0.20;
+    // semicircle from E to S, going right
+    // sweep angle from 0 (E) to PI (S), passing through +perp
+    const sweep = t*Math.PI;
+    const r = L;
+    const along = Math.cos(sweep)*r;
+    const perp = Math.sin(sweep)*r;
+    bx = cx + ax*along + px*perp;
+    by = cy + ay*along + py*perp;
+    heading = Math.atan2(-ay*Math.sin(sweep)+py*Math.cos(sweep), -ax*Math.sin(sweep)+px*Math.cos(sweep));
+  } else if(phase < 0.80){
+    const t = (phase-0.50)/0.30;
+    const along = (t*2 - 1)*L;
+    const shake = Math.sin(time*36) * Math.min(8, L*0.16);
+    bx = cx + ax*along + px*shake;
+    by = cy + ay*along + py*shake;
+    heading = Math.atan2(ay, ax);
+    isWaggle = true;
+  } else {
+    const t = (phase-0.80)/0.20;
+    const sweep = t*Math.PI;
+    const r = L;
+    const along = Math.cos(sweep)*r;
+    const perp = -Math.sin(sweep)*r;
+    bx = cx + ax*along + px*perp;
+    by = cy + ay*along + py*perp;
+    heading = Math.atan2(-ay*Math.sin(sweep)-py*Math.cos(sweep), -ax*Math.sin(sweep)-px*Math.cos(sweep));
+  }
+
+  // trail (8-figure)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,210,90,0.18)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([3,4]);
+  ctx.beginPath();
+  // waggle line
+  ctx.moveTo(cx - ax*L, cy - ay*L);
+  ctx.lineTo(cx + ax*L, cy + ay*L);
+  // right semicircle
+  ctx.moveTo(cx + ax*L, cy + ay*L);
+  for(let i=0;i<=20;i++){
+    const sw = (i/20)*Math.PI;
+    const along = Math.cos(sw)*L;
+    const perp  = Math.sin(sw)*L;
+    ctx.lineTo(cx + ax*along + px*perp, cy + ay*along + py*perp);
+  }
+  // left semicircle
+  ctx.moveTo(cx + ax*L, cy + ay*L);
+  for(let i=0;i<=20;i++){
+    const sw = (i/20)*Math.PI;
+    const along = Math.cos(sw)*L;
+    const perp  = -Math.sin(sw)*L;
+    ctx.lineTo(cx + ax*along + px*perp, cy + ay*along + py*perp);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // emphasize waggle line as a brighter solid stripe
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,230,150,0.55)';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - ax*L, cy - ay*L);
+  ctx.lineTo(cx + ax*L, cy + ay*L);
+  ctx.stroke();
+  // arrow at end pointing E
+  const ahx = cx + ax*L;
+  const ahy = cy + ay*L;
+  const arrowL = 12;
+  ctx.beginPath();
+  ctx.moveTo(ahx, ahy);
+  ctx.lineTo(ahx - ax*arrowL + px*arrowL*0.6, ahy - ay*arrowL + py*arrowL*0.6);
+  ctx.moveTo(ahx, ahy);
+  ctx.lineTo(ahx - ax*arrowL - px*arrowL*0.6, ahy - ay*arrowL - py*arrowL*0.6);
+  ctx.stroke();
+  ctx.restore();
+
+  drawBee(bx, by, heading, 1.1, time*8, isWaggle);
+}
+
+function drawBee(x, y, angle, sz, wing, waggleEffect){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  const s = sz;
+  // body
+  ctx.fillStyle = '#ffc830';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14*s, 9*s, 0, 0, Math.PI*2);
+  ctx.fill();
+  // stripes
+  ctx.fillStyle = '#262018';
+  for(let i=-1;i<=1;i++){
+    ctx.fillRect(i*5*s -1.6*s, -8*s, 3*s, 16*s);
+  }
+  // head
+  ctx.fillStyle = '#262018';
+  ctx.beginPath();
+  ctx.ellipse(11*s, 0, 5*s, 6*s, 0, 0, Math.PI*2);
+  ctx.fill();
+  // eye
+  ctx.fillStyle = '#fff8e6';
+  ctx.beginPath();
+  ctx.arc(13*s, -2.2*s, 1.4*s, 0, Math.PI*2);
+  ctx.fill();
+  // antenna
+  ctx.strokeStyle = '#262018';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(13*s, -4*s);
+  ctx.lineTo(17*s, -8*s);
+  ctx.moveTo(13*s, -4*s);
+  ctx.lineTo(15*s, -10*s);
+  ctx.stroke();
+  // wings (translucent)
+  const flap = Math.sin(wing)*0.5+1;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(-1*s, -7*s*flap, 8*s, 5*s*flap, -0.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-3*s, 7*s*flap, 7*s, 4.5*s*flap, 0.5, 0, Math.PI*2);
+  ctx.fill();
+  // waggle visual (motion lines)
+  if(waggleEffect){
+    ctx.strokeStyle = 'rgba(255,230,150,0.7)';
+    ctx.lineWidth = 1.5;
+    for(let i=0;i<3;i++){
+      const off = (Math.sin(wing*1.5 + i*1.2))*5*s;
+      ctx.beginPath();
+      ctx.moveTo(-14*s - i*4*s, off);
+      ctx.lineTo(-22*s - i*4*s, off);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawFlower(f, time, highlight){
+  const palette = FLOWER_PALETTE[f.colorIdx];
+  const cx = f.x, cy = f.y;
+  const r = f.r;
+  ctx.save();
+  // ground patch shadow
+  ctx.fillStyle = 'rgba(40,70,20,0.25)';
+  ctx.beginPath(); ctx.ellipse(cx, cy + r*0.4, r*0.95, r*0.35, 0, 0, Math.PI*2); ctx.fill();
+
+  if(highlight){
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur = 16;
+  }
+  if(f.glow > 0.01){
+    ctx.fillStyle = `rgba(255,250,180,${0.45*f.glow})`;
+    ctx.beginPath(); ctx.arc(cx, cy, r*1.3, 0, Math.PI*2); ctx.fill();
+  }
+  // small cluster of flower icons on patch (3-5 stems)
+  const seed = (f.x*73+f.y*131)|0;
+  const rand = rng(seed);
+  const count = 5;
+  for(let i=0;i<count;i++){
+    const a = (i/count)*Math.PI*2 + rand()*0.2;
+    const rr = r*0.55 + rand()*r*0.25;
+    const fx = cx + Math.cos(a)*rr*0.6;
+    const fy = cy + Math.sin(a)*rr*0.4;
+    const sway = Math.sin(time*1.6 + i*0.7 + state.flowerWind*0.1)*0.06;
+    drawFlowerIcon(fx, fy, r*0.42, palette, sway);
+  }
+  ctx.restore();
+}
+function drawFlowerIcon(x, y, size, palette, rotate){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotate);
+  // stem
+  ctx.strokeStyle = '#3a6018';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, size*0.35);
+  ctx.lineTo(0, size*1.0);
+  ctx.stroke();
+  // leaf
+  ctx.fillStyle = '#5a8030';
+  ctx.beginPath();
+  ctx.ellipse(size*0.25, size*0.7, size*0.18, size*0.08, -0.4, 0, Math.PI*2);
+  ctx.fill();
+
+  const petals = palette.petals;
+  if(palette.shape === 'cluster'){
+    // lavender: tall vertical cluster
+    ctx.fillStyle = palette.petal;
+    for(let i=0;i<petals;i++){
+      const yy = -size*0.35 + i*size*0.12;
+      ctx.beginPath();
+      ctx.ellipse(0, yy, size*0.16, size*0.08, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  } else if(palette.shape === 'thin'){
+    // daisy: thin petals + center
+    ctx.fillStyle = palette.petal;
+    for(let i=0;i<petals;i++){
+      const a = i*Math.PI*2/petals;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, -size*0.35, size*0.10, size*0.28, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = palette.center;
+    ctx.beginPath();
+    ctx.arc(0, 0, size*0.18, 0, Math.PI*2);
+    ctx.fill();
+  } else if(palette.shape === 'dense'){
+    // marigold: lots of small petals
+    ctx.fillStyle = palette.petal;
+    for(let i=0;i<petals;i++){
+      const a = i*Math.PI*2/petals;
+      const x2 = Math.cos(a)*size*0.32;
+      const y2 = Math.sin(a)*size*0.32;
+      ctx.beginPath();
+      ctx.arc(x2, y2, size*0.16, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.fillStyle = palette.center;
+    ctx.beginPath();
+    ctx.arc(0, 0, size*0.18, 0, Math.PI*2);
+    ctx.fill();
+  } else if(palette.shape === 'jagged'){
+    // cornflower: jagged petals
+    ctx.fillStyle = palette.petal;
+    for(let i=0;i<petals;i++){
+      const a = i*Math.PI*2/petals;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size*0.12, -size*0.35);
+      ctx.lineTo(0, -size*0.5);
+      ctx.lineTo(size*0.12, -size*0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = palette.center;
+    ctx.beginPath();
+    ctx.arc(0, 0, size*0.16, 0, Math.PI*2);
+    ctx.fill();
+  } else {
+    // round petals
+    ctx.fillStyle = palette.petal;
+    for(let i=0;i<petals;i++){
+      const a = i*Math.PI*2/petals;
+      const x2 = Math.cos(a)*size*0.3;
+      const y2 = Math.sin(a)*size*0.3;
+      ctx.beginPath();
+      ctx.ellipse(x2, y2, size*0.22, size*0.22, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.fillStyle = palette.center;
+    ctx.beginPath();
+    ctx.arc(0, 0, size*0.18, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawHiveOnMap(p){
+  const cx = p.x + p.w/2;
+  const cy = p.y + p.h - Math.min(p.h*0.16, 70);
+  const w = Math.min(p.w*0.14, 60);
+  const h = w*0.85;
+  ctx.save();
+  // shadow
+  ctx.fillStyle = 'rgba(40,70,20,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + h*0.55, w*0.6, h*0.15, 0, 0, Math.PI*2);
+  ctx.fill();
+  // hive body (rounded skep shape)
+  const grad = ctx.createLinearGradient(cx, cy-h, cx, cy+h);
+  grad.addColorStop(0, '#d49640');
+  grad.addColorStop(1, '#7a4a18');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(cx - w*0.5, cy + h*0.5);
+  ctx.quadraticCurveTo(cx - w*0.55, cy - h*0.7, cx, cy - h*0.7);
+  ctx.quadraticCurveTo(cx + w*0.55, cy - h*0.7, cx + w*0.5, cy + h*0.5);
+  ctx.closePath();
+  ctx.fill();
+  // bands
+  ctx.strokeStyle = 'rgba(60,30,10,0.4)';
+  ctx.lineWidth = 1.2;
+  for(let i=0;i<5;i++){
+    const y = cy - h*0.5 + i*h*0.22;
+    const wm = w*0.5 - i*w*0.02;
+    ctx.beginPath();
+    ctx.moveTo(cx-wm, y); ctx.lineTo(cx+wm, y);
+    ctx.stroke();
+  }
+  // entrance
+  ctx.fillStyle = '#1a0e04';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + h*0.35, w*0.18, h*0.13, 0, 0, Math.PI*2);
+  ctx.fill();
+  // outside bees buzzing around
+  const t = performance.now()/1000;
+  for(let i=0;i<state.outsideBees.length;i++){
+    const b = state.outsideBees[i];
+    b.t += 0.016;
+    const orbit = w*0.55;
+    const a = b.t*1.2 + i*1.1;
+    b.x = cx + Math.cos(a)*orbit + Math.sin(b.t*2.3)*5;
+    b.y = cy - h*0.1 + Math.sin(a)*orbit*0.4 + Math.cos(b.t*2.7)*5;
+    drawBee(b.x, b.y, a + Math.PI/2, b.sz, t*7+i);
+  }
+  // label
+  ctx.font = `${Math.max(9, Math.min(p.w*0.024, 11))}px -apple-system, sans-serif`;
+  ctx.fillStyle = 'rgba(60,40,10,0.7)';
+  ctx.textAlign='center';
+  ctx.fillText(I18N[LANG].hive, cx, cy + h*0.85);
+  ctx.restore();
+}
+
+function drawMap(p, time){
+  drawMapBackground(p);
+  drawSun(p, time);
+  // flowers
+  for(let i=0;i<state.flowers.length;i++){
+    const f = state.flowers[i];
+    const isHint = state.hintT > 0 && i === state.targetIdx;
+    drawFlower(f, time, isHint);
+    if(isHint){
+      f.glow = Math.min(1, f.glow + 0.04);
+    } else {
+      f.glow *= 0.92;
+    }
+  }
+  drawHiveOnMap(p);
+
+  // hint angle overlay on map (corresponds to hive hint)
+  if(state.hintT > 0){
+    const cx = p.x + p.w/2;
+    const cy = p.y + p.h - Math.min(p.h*0.16, 70);
+    const ang = state.danceAngle;
+    const ax = Math.sin(ang), ay = -Math.cos(ang);
+    const reach = Math.min(p.w*0.42, p.h*0.7);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,220,120,${0.7*state.hintT})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6,8]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + ax*reach, cy + ay*reach);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // flying bee animation
+  if(state.phase === 'flying'){
+    const t = state.flyT;
+    // ease
+    const e = t<0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+    const fx = state.flyFrom.x + (state.flyTo.x - state.flyFrom.x)*e;
+    const fy = state.flyFrom.y + (state.flyTo.y - state.flyFrom.y)*e - Math.sin(t*Math.PI)*30;
+    const dx = state.flyTo.x - state.flyFrom.x;
+    const dy = state.flyTo.y - state.flyFrom.y;
+    const head = Math.atan2(dy, dx);
+    drawBee(fx, fy, head, 1.0, time*10);
+  }
+
+  // sparkles
+  for(let i=state.sparkles.length-1; i>=0; i--){
+    const s = state.sparkles[i];
+    s.t += 0.016;
+    if(s.t > s.life){ state.sparkles.splice(i,1); continue; }
+    const k = s.t / s.life;
+    const r = s.r * (1 - k*0.5);
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot + k*2);
+    ctx.fillStyle = `rgba(255,240,160,${1-k})`;
+    ctx.beginPath();
+    for(let j=0;j<4;j++){
+      const a = j*Math.PI/2;
+      ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+    }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(255,240,160,${1-k})`;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ======== loop ========
+let lastT = performance.now();
+function loop(){
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastT)/1000);
+  lastT = now;
+  const t = now/1000;
+
+  ctx.clearRect(0,0,W,H);
+  drawHive(hivePanel, t);
+  drawMap(mapPanel, t);
+
+  if(state.hintT > 0) state.hintT = Math.max(0, state.hintT - dt*0.5);
+  state.flowerWind += dt*60;
+  if(state.phase === 'flying'){
+    state.flyT += dt*1.4;
+    if(state.flyT >= 1){
+      // landed
+      state.flyT = 1;
+      // sparkles burst
+      for(let i=0;i<20;i++){
+        state.sparkles.push({
+          x: state.flyTo.x + (Math.random()-0.5)*30,
+          y: state.flyTo.y + (Math.random()-0.5)*30,
+          rot: Math.random()*Math.PI*2,
+          r: 6 + Math.random()*10,
+          t: 0, life: 0.7 + Math.random()*0.5
+        });
+      }
+      state.phase = 'between';
+      state.score++;
+      document.getElementById('score').textContent = state.score;
+      flashBanner(I18N[LANG].correct, 'good', 1200, ()=>{
+        state.round++;
+        if(state.round >= TOTAL_ROUNDS){
+          showWin();
+        } else {
+          buildRound(state.round);
+          initOutsideBees();
+        }
+      });
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// ======== interaction ========
+function flashBanner(msg, kind, dur, cb){
+  const b = document.getElementById('banner');
+  b.className = 'banner show ' + (kind||'');
+  b.textContent = msg;
+  setTimeout(()=>{
+    b.className = 'banner ' + (kind||'');
+    if(cb) setTimeout(cb, 250);
+  }, dur);
+}
+
+cv.addEventListener('click', e=>{
+  if(state.phase !== 'watching') return;
+  const rect = cv.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  // only on map panel
+  if(x < mapPanel.x || x > mapPanel.x+mapPanel.w) return;
+  if(y < mapPanel.y || y > mapPanel.y+mapPanel.h) return;
+  // find nearest flower
+  let nearest = -1, nearDist = Infinity;
+  for(let i=0;i<state.flowers.length;i++){
+    const f = state.flowers[i];
+    const d = Math.hypot(x-f.x, y-f.y);
+    if(d < nearDist){ nearDist = d; nearest = i; }
+  }
+  if(nearest < 0) return;
+  const f = state.flowers[nearest];
+  if(nearDist > f.r*1.3){
+    // didn't hit a flower
+    flashBanner(I18N[LANG].findIt, '', 900);
+    return;
+  }
+  if(nearest === state.targetIdx){
+    // correct!
+    state.phase = 'flying';
+    const hiveCx = mapPanel.x + mapPanel.w/2;
+    const hiveCy = mapPanel.y + mapPanel.h - Math.min(mapPanel.h*0.16, 70);
+    state.flyFrom = {x: hiveCx, y: hiveCy};
+    state.flyTo = {x: f.x, y: f.y};
+    state.flyT = 0;
+  } else {
+    // wrong
+    flashBanner(I18N[LANG].wrong, 'bad', 1100);
+    // briefly show hint
+    state.hintT = 0.5;
+  }
+});
+
+document.getElementById('replayBtn').addEventListener('click', ()=>{
+  // dance is continuous, but flash a quick pulse
+  state.hintT = 0;
+  flashBanner('🐝', '', 600);
+});
+document.getElementById('hintBtn').addEventListener('click', ()=>{
+  state.hintT = 1.0;
+});
+document.getElementById('langBtn').addEventListener('click', ()=>{
+  LANG = LANG==='ja' ? 'en' : 'ja';
+  applyI18n();
+});
+document.getElementById('helpBtn').addEventListener('click', ()=>{
+  document.getElementById('helpModal').classList.add('show');
+});
+document.getElementById('closeHelpBtn').addEventListener('click', ()=>{
+  document.getElementById('helpModal').classList.remove('show');
+});
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('introModal').classList.remove('show');
+  state.round = 0;
+  state.score = 0;
+  document.getElementById('score').textContent = 0;
+  buildRound(0);
+  initAudience();
+  initOutsideBees();
+  initPollen();
+});
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  document.getElementById('winModal').classList.remove('show');
+  state.round = 0;
+  state.score = 0;
+  document.getElementById('score').textContent = 0;
+  buildRound(0);
+  initOutsideBees();
+});
+
+function showWin(){
+  state.phase = 'win';
+  document.getElementById('winModal').classList.add('show');
+}
+
+// ======== boot ========
+applyI18n();
+initAudience();
+initOutsideBees();
+initPollen();
+// preview placeholder before start
+state.flowers = [];
+state.danceAngle = -0.4;
+state.danceDuration = 1.0;
+document.getElementById('introModal').classList.add('show');
+
+requestAnimationFrame(loop);
+
+// resize handler refresh of panel-dependent stuff
+window.addEventListener('resize', ()=>{
+  initAudience();
+  initOutsideBees();
+  initPollen();
+  if(state.flowers && state.flowers.length){
+    // recompute flower positions with same angles/dist for new map size
+    const cx = mapPanel.x + mapPanel.w/2;
+    const cy = mapPanel.y + mapPanel.h - Math.min(mapPanel.h*0.16, 70);
+    const reach = Math.min(mapPanel.w*0.42, mapPanel.h*0.7);
+    for(const f of state.flowers){
+      f.x = cx + Math.sin(f.angle)*reach*f.dist;
+      f.y = cy - Math.cos(f.angle)*reach*f.dist;
+      f.r = Math.min(36, mapPanel.w*0.06+10);
+    }
+  }
+});
+</script>
+</body>
+</html>
